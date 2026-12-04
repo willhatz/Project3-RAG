@@ -67,10 +67,11 @@
 <body>
     <main class="container">
         <nav class="tabs" aria-label="Main">
-            {% url 'home' as home_url %}{% url 'database' as database_url %}
+            {% url 'home' as home_url %}{% url 'database' as database_url %}{% url 'usage' as usage_url %}
             <a href="{{ home_url }}" {% if request.path == home_url %}class="active" aria-current="page"{% endif %}>Chat</a>
             {% if user.is_staff %}
             <a href="{{ database_url }}" {% if request.path == database_url %}class="active" aria-current="page"{% endif %}>Database</a>
+            <a href="{{ usage_url }}" {% if request.path == usage_url %}class="active" aria-current="page"{% endif %}>Usage</a>
             {% endif %}
             <span class="account">
                 {% if user.is_authenticated %}

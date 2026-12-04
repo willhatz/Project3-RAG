@@ -26,6 +26,27 @@
             overflow-wrap: anywhere;
         }
         .answer a { color: #1d4ed8; }
+        .answer-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .answer-header h3 { margin: 0; }
+        .copy-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+        .copy-actions button {
+            margin: 0;
+            padding: 7px 12px;
+            font-size: 14px;
+            background: white;
+            color: #1d4ed8;
+            border: 1px solid #cbd5e1;
+        }
+        .copy-actions button:hover { background: #e0e7ff; }
+        .copy-status { color: #15803d; font-size: 14px; min-height: 1em; }
+        .copy-status.error { color: #b91c1c; }
+        .answer-body { margin-top: 12px; }
         .sources {
             margin-top: 16px;
             padding: 20px;
@@ -82,9 +103,31 @@
 
         {% if answer %}
         <div class="answer">
-            <h3>Chatbot Answer</h3>
-            {{ answer|urlize|linebreaksbr }}
+            <div class="answer-header">
+                <h3>Chatbot Answer</h3>
+                <div class="copy-actions">
+                    <button type="button" class="copy-btn" data-copy-target="copy-answer-text"
+                        aria-label="Copy the chatbot's answer to the clipboard">Copy answer</button>
+                    {% if sources %}
+                    <button type="button" class="copy-btn" data-copy-target="copy-answer-with-sources"
+                        aria-label="Copy the answer and its sources to the clipboard">Copy with sources</button>
+                    {% endif %}
+                    <span class="copy-status" role="status" aria-live="polite"></span>
+                </div>
+            </div>
+            <div class="answer-body">{{ answer|urlize|linebreaksbr }}</div>
         </div>
+
+        {# Plain-text copies of the answer for the copy buttons (User Story 13). #}
+        <textarea id="copy-answer-text" hidden readonly>{{ answer }}</textarea>
+        {% if sources %}
+        <textarea id="copy-answer-with-sources" hidden readonly>{{ answer }}
+
+Sources:
+{% for source in sources %}[{{ source.number }}] {{ source.title }}{% if source.publisher %} — {{ source.publisher }}{% endif %}{% if source.published %} ({{ source.published }}){% endif %}{% if source.link %}
+    {{ source.link }}{% endif %}
+{% endfor %}</textarea>
+        {% endif %}
 
         {% if sources %}
         <section class="sources" aria-label="Sources">
@@ -120,5 +163,48 @@
             </ol>
         </section>
         {% endif %}
+
+        <script>
+        (function () {
+            function fallbackCopy(text) {
+                var area = document.createElement("textarea");
+                area.value = text;
+                area.setAttribute("readonly", "");
+                area.style.position = "fixed";
+                area.style.opacity = "0";
+                document.body.appendChild(area);
+                area.select();
+                var ok = false;
+                try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+                document.body.removeChild(area);
+                return ok ? Promise.resolve() : Promise.reject(new Error("copy failed"));
+            }
+
+            function copyText(text) {
+                if (navigator.clipboard && window.isSecureContext) {
+                    return navigator.clipboard.writeText(text).catch(function () { return fallbackCopy(text); });
+                }
+                return fallbackCopy(text);
+            }
+
+            document.querySelectorAll(".copy-btn").forEach(function (button) {
+                button.addEventListener("click", function () {
+                    var source = document.getElementById(button.dataset.copyTarget);
+                    var status = button.parentElement.querySelector(".copy-status");
+                    if (!source) { return; }
+                    copyText(source.value.trim()).then(function () {
+                        status.classList.remove("error");
+                        status.textContent = "Copied!";
+                    }, function () {
+                        status.classList.add("error");
+                        status.textContent = "Could not copy. Please select the text and copy it manually.";
+                    }).then(function () {
+                        clearTimeout(status._timer);
+                        status._timer = setTimeout(function () { status.textContent = ""; }, 3000);
+                    });
+                });
+            });
+        })();
+        </script>
         {% endif %}
 {% endblock %}

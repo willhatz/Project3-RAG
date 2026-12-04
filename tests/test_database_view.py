@@ -9,7 +9,6 @@ os.environ.setdefault("DJANGO_SETTINGS_MODULE", "webapp.settings")
 django.setup()
 
 from django.test import Client  # noqa: E402
-from django.test.utils import setup_test_environment  # noqa: E402
 
 from chat.catalog import Article, group_articles  # noqa: E402
 from chatbot import views  # noqa: E402
@@ -33,19 +32,8 @@ def test_group_articles_counts_chunks_per_document():
     assert articles[1].link == "" and articles[1].language_name == "Tamil"
 
 
-@pytest.fixture(scope="module")
-def db():
-    """A throwaway test database (no pytest-django needed)."""
-    from django.test.utils import setup_databases, teardown_databases
-
-    setup_test_environment()
-    config = setup_databases(verbosity=0, interactive=False)
-    yield
-    teardown_databases(config, verbosity=0)
-
-
 @pytest.fixture
-def users(db):
+def users(db):  # db: the throwaway test database in conftest.py
     from django.contrib.auth.models import User
 
     User.objects.all().delete()

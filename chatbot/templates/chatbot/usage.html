@@ -1,0 +1,147 @@
+{% extends "chatbot/base.html" %}
+
+{% block title %}Usage · Disaster Information Chatbot{% endblock %}
+{% block width %}1200px{% endblock %}
+
+{% block styles %}
+        .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 18px 0; }
+        .toolbar select { padding: 8px 10px; font-size: 15px; border: 1px solid #cbd5e1; border-radius: 8px; }
+        .toolbar button { margin: 0; padding: 8px 14px; font-size: 15px; }
+        .summary { color: #64748b; margin-left: auto; }
+        .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 24px; }
+        .stat { border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px 16px; }
+        .stat .label { color: #64748b; font-size: 13px; }
+        .stat .value { font-size: 26px; font-weight: bold; margin-top: 4px; font-variant-numeric: tabular-nums; }
+        .stat .value small { font-size: 14px; color: #64748b; font-weight: normal; }
+        .panels { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; margin-bottom: 24px; }
+        h2 { font-size: 18px; margin: 0 0 10px; }
+        .table-wrap { overflow-x: auto; border: 1px solid #e2e8f0; border-radius: 10px; }
+        table { width: 100%; border-collapse: collapse; font-size: 14px; }
+        th, td { padding: 9px 12px; text-align: left; vertical-align: top; border-bottom: 1px solid #e2e8f0; }
+        th { background: #f8fafc; color: #475569; white-space: nowrap; }
+        tbody tr:last-child td { border-bottom: none; }
+        tbody tr:hover { background: #f8fafc; }
+        td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+        td.question { min-width: 280px; overflow-wrap: anywhere; }
+        td.bar { width: 45%; }
+        .bar span { display: block; height: 10px; background: #2563eb; border-radius: 5px; min-width: 2px; }
+        .nowrap { white-space: nowrap; }
+        .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; white-space: nowrap; }
+        .badge.answered { background: #dcfce7; color: #166534; }
+        .badge.uncited { background: #fef9c3; color: #854d0e; }
+        .badge.no_sources { background: #f1f5f9; color: #475569; }
+        .badge.error { background: #fee2e2; color: #991b1b; }
+        .empty { padding: 30px; text-align: center; color: #64748b; }
+        .note { color: #64748b; font-size: 13px; }
+{% endblock %}
+
+{% block content %}
+        <h1>Usage</h1>
+        <p class="subtitle">How the chatbot is being used: number of queries, when they were asked and how long the answers took.</p>
+
+        <form method="get" class="toolbar">
+            <label for="period" class="nowrap">Period</label>
+            <select id="period" name="period">
+                {% for value, label in periods %}
+                <option value="{{ value }}" {% if value == period %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+            <label for="event" class="nowrap">Disaster</label>
+            <select id="event" name="event">
+                <option value="">All</option>
+                {% for value, name in events %}
+                <option value="{{ value }}" {% if value == event %}selected{% endif %}>{{ name }}</option>
+                {% endfor %}
+            </select>
+            <button type="submit">Filter</button>
+            {% if not error %}
+            <span class="summary">{{ total }} quer{{ total|pluralize:"y,ies" }}</span>
+            {% endif %}
+        </form>
+
+        {% if error %}
+        <p class="empty" role="alert">{{ error }}</p>
+        {% elif not total %}
+        <p class="empty">No queries recorded for this period{% if event %} and disaster{% endif %} yet. Queries are logged when someone asks a question on the Chat tab.</p>
+        {% else %}
+        <section class="stats" aria-label="Summary">
+            <div class="stat"><div class="label">Total queries</div><div class="value">{{ total }}</div></div>
+            <div class="stat"><div class="label">Average response time</div><div class="value">{{ avg_ms|floatformat:0 }} <small>ms</small></div></div>
+            <div class="stat"><div class="label">Median response time</div><div class="value">{{ median_ms|floatformat:0 }} <small>ms</small></div></div>
+            <div class="stat"><div class="label">Slowest response</div><div class="value">{{ max_ms }} <small>ms</small></div></div>
+            <div class="stat"><div class="label">Failed queries</div><div class="value">{{ errors }}</div></div>
+            <div class="stat"><div class="label">No relevant documents</div><div class="value">{{ no_sources }}</div></div>
+        </section>
+        <p class="note">First query in this view: {{ first_at|date:"Y-m-d H:i" }} UTC · Latest: {{ last_at|date:"Y-m-d H:i" }} UTC</p>
+
+        <div class="panels">
+            <section aria-label="Queries per day">
+                <h2>Queries per day</h2>
+                <div class="table-wrap">
+                    <table>
+                        <thead><tr><th>Date (UTC)</th><th class="num">Queries</th><th></th><th class="num">Avg time</th></tr></thead>
+                        <tbody>
+                            {% for day in daily %}
+                            <tr>
+                                <td class="nowrap">{{ day.day|date:"D, Y-m-d" }}</td>
+                                <td class="num">{{ day.count }}</td>
+                                <td class="bar"><span style="width: {{ day.percent }}%"></span></td>
+                                <td class="num nowrap">{{ day.avg_ms|floatformat:0 }} ms</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section aria-label="Queries per disaster">
+                <h2>Queries per disaster</h2>
+                <div class="table-wrap">
+                    <table>
+                        <thead><tr><th>Disaster</th><th class="num">Queries</th><th class="num">Avg time</th></tr></thead>
+                        <tbody>
+                            {% for row in by_event %}
+                            <tr>
+                                <td>{{ row.name }}</td>
+                                <td class="num">{{ row.count }}</td>
+                                <td class="num nowrap">{{ row.avg_ms|floatformat:0 }} ms</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+
+        <section aria-label="Recent queries">
+            <h2>Recent queries</h2>
+            {% if total > recent|length %}<p class="note">Showing the latest {{ recent|length }} of {{ total }}.</p>{% endif %}
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Time (UTC)</th>
+                            <th>Disaster</th>
+                            <th>Question</th>
+                            <th class="num">Response time</th>
+                            <th class="num">Sources</th>
+                            <th>Result</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for entry in recent %}
+                        <tr>
+                            <td class="nowrap">{{ entry.created_at|date:"Y-m-d H:i:s" }}</td>
+                            <td class="nowrap">{{ entry.event_name }}</td>
+                            <td class="question" title="{{ entry.question }}">{{ entry.question|truncatechars:140 }}</td>
+                            <td class="num nowrap">{{ entry.response_ms }} ms</td>
+                            <td class="num">{{ entry.source_count }}</td>
+                            <td><span class="badge {{ entry.status }}">{{ entry.get_status_display }}</span></td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+        {% endif %}
+{% endblock %}
