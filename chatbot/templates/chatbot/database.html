@@ -1,0 +1,85 @@
+{% extends "chatbot/base.html" %}
+
+{% block title %}Database · Disaster Information Chatbot{% endblock %}
+{% block width %}1200px{% endblock %}
+
+{% block styles %}
+        .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 18px 0; }
+        .toolbar select { padding: 8px 10px; font-size: 15px; border: 1px solid #cbd5e1; border-radius: 8px; }
+        .toolbar button { margin: 0; padding: 8px 14px; font-size: 15px; }
+        .summary { color: #64748b; margin-left: auto; }
+        .table-wrap { overflow-x: auto; border: 1px solid #e2e8f0; border-radius: 10px; }
+        table { width: 100%; border-collapse: collapse; font-size: 14px; }
+        th, td { padding: 10px 12px; text-align: left; vertical-align: top; border-bottom: 1px solid #e2e8f0; }
+        th { background: #f8fafc; color: #475569; white-space: nowrap; position: sticky; top: 0; }
+        tbody tr:last-child td { border-bottom: none; }
+        tbody tr:hover { background: #f8fafc; }
+        td.title { min-width: 260px; overflow-wrap: anywhere; }
+        td.title a { color: #1d4ed8; }
+        td.num { text-align: right; font-variant-numeric: tabular-nums; }
+        .nowrap { white-space: nowrap; }
+        .muted { color: #94a3b8; }
+        .empty { padding: 30px; text-align: center; color: #64748b; }
+{% endblock %}
+
+{% block content %}
+        <h1>Database</h1>
+        <p class="subtitle">Every article stored in the knowledge base the chatbot retrieves its answers from.</p>
+
+        <form method="get" class="toolbar">
+            <label for="event" class="nowrap">Disaster</label>
+            <select id="event" name="event">
+                <option value="">All</option>
+                {% for value, name in events %}
+                <option value="{{ value }}" {% if value == event %}selected{% endif %}>{{ name }}</option>
+                {% endfor %}
+            </select>
+            <button type="submit">Filter</button>
+            <span class="summary">{{ articles|length }} article{{ articles|length|pluralize }} · {{ chunk_total }} chunk{{ chunk_total|pluralize }}</span>
+        </form>
+
+        {% if error %}
+        <p class="empty" role="alert">{{ error }}</p>
+        {% elif articles %}
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Title</th>
+                        <th>Disaster</th>
+                        <th>Publisher</th>
+                        <th>Published</th>
+                        <th>Language</th>
+                        <th>Method</th>
+                        <th>Source ID</th>
+                        <th>Chunks</th>
+                        <th>Ingested</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for article in articles %}
+                    <tr>
+                        <td class="title">
+                            {% if article.link %}
+                            <a href="{{ article.link }}" target="_blank" rel="noopener noreferrer">{{ article.title }}</a>
+                            {% else %}
+                            {{ article.title }}
+                            {% endif %}
+                        </td>
+                        <td class="nowrap">{{ article.event_name }}</td>
+                        <td>{{ article.publisher|default:"—" }}</td>
+                        <td class="nowrap">{{ article.published|default:"—" }}</td>
+                        <td>{{ article.language_name|default:"—" }}</td>
+                        <td class="nowrap">{{ article.method|default:"—" }}</td>
+                        <td class="nowrap">{{ article.source_id|default:"—" }}</td>
+                        <td class="num">{{ article.chunks }}</td>
+                        <td class="nowrap">{{ article.ingested_at|default:"—" }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <p class="empty">No articles stored{% if event %} for this disaster{% endif %}. Run <code>python -m ingest</code> to build the knowledge base.</p>
+        {% endif %}
+{% endblock %}

@@ -1,28 +1,8 @@
+{% extends "chatbot/base.html" %}
 
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Disaster Information Chatbot</title>
-    <style>
-        body {
-            font-family: Arial, sans-serif;
-            background: #f4f6fa;
-            margin: 0;
-            padding: 30px 15px;
-            color: #172333;
-        }
-        .container {
-            max-width: 780px;
-            margin: auto;
-            background: white;
-            padding: 30px;
-            border-radius: 16px;
-            box-shadow: 0 4px 20px #00000012;
-        }
-        h1 { margin-bottom: 8px; }
-        .subtitle { color: #64748b; }
+{% block title %}Disaster Information Chatbot{% endblock %}
+
+{% block styles %}
         label {
             display: block;
             margin: 22px 0 8px;
@@ -37,17 +17,6 @@
             border-radius: 8px;
         }
         textarea { resize: vertical; }
-        button {
-            margin-top: 15px;
-            background: #2563eb;
-            color: white;
-            border: none;
-            border-radius: 8px;
-            padding: 13px 24px;
-            font-size: 16px;
-            cursor: pointer;
-        }
-        button:hover { background: #1d4ed8; }
         .answer {
             margin-top: 25px;
             padding: 20px;
@@ -79,10 +48,9 @@
             font-size: 14px;
             line-height: 1.6;
         }
-    </style>
-</head>
-<body>
-    <main class="container">
+{% endblock %}
+
+{% block content %}
         <h1>Disaster Information Chatbot</h1>
         <p class="subtitle">
             Ask questions about natural disasters
@@ -153,6 +121,4 @@
         </section>
         {% endif %}
         {% endif %}
-    </main>
-</body>
-</html>
+{% endblock %}

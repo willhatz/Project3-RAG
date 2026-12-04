@@ -91,6 +91,19 @@ identifies itself as a non-commercial student project.
 - Command line: `python -m chat.answer --show-evidence`
 - From code: `generate_answer(question, event)` returns an `Answer` with `.text`, `.sources` and `.to_dict()`
 
+## Admin sign-in and the Database tab
+
+Administrators can sign in and open a **Database** tab that lists every article stored in the knowledge base
+the chatbot retrieves from (title and link, disaster, publisher, publication date, language, ingestion method,
+`sources.yaml` id, number of chunks, and when it was ingested), with a filter by disaster.
+
+- Create an admin account once: `python manage.py migrate`, then `python manage.py createsuperuser`
+  (any user with **staff status** counts as an admin)
+- Click **Admin sign in** at the top of the chat page (or open `/login/`); after signing in the **Database**
+  tab appears next to **Chat**. Visitors and non-staff users are sent to the sign-in page instead
+- The table is built from the Chroma metadata by `chat/catalog.py` (chunks are grouped back into articles);
+  it does not load the embedding model. Run `python -m ingest` first, or the table is empty
+
 ## Using the knowledge base from the chat backend (Story 2)
 
 ```python

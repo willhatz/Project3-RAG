@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}Disaster Information Chatbot{% endblock %}</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f6fa;
+            margin: 0;
+            padding: 30px 15px;
+            color: #172333;
+        }
+        .container {
+            max-width: {% block width %}780px{% endblock %};
+            margin: auto;
+            background: white;
+            padding: 30px;
+            border-radius: 16px;
+            box-shadow: 0 4px 20px #00000012;
+        }
+        h1 { margin-bottom: 8px; }
+        .subtitle { color: #64748b; }
+        button {
+            margin-top: 15px;
+            background: #2563eb;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            padding: 13px 24px;
+            font-size: 16px;
+            cursor: pointer;
+        }
+        button:hover { background: #1d4ed8; }
+        .tabs {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            border-bottom: 1px solid #e2e8f0;
+            margin: -10px 0 20px;
+            padding-bottom: 10px;
+        }
+        .tabs a {
+            padding: 8px 14px;
+            border-radius: 8px;
+            color: #475569;
+            text-decoration: none;
+            font-weight: bold;
+        }
+        .tabs a:hover { background: #f1f5f9; }
+        .tabs a.active { background: #e0e7ff; color: #1d4ed8; }
+        .tabs .account { margin-left: auto; display: flex; align-items: center; gap: 10px; color: #64748b; font-size: 14px; }
+        .tabs .account form { margin: 0; }
+        .tabs .account button {
+            margin: 0;
+            padding: 7px 12px;
+            font-size: 14px;
+            background: none;
+            color: #1d4ed8;
+            border: 1px solid #cbd5e1;
+        }
+        .tabs .account button:hover { background: #f1f5f9; }
+{% block styles %}{% endblock %}
+    </style>
+</head>
+<body>
+    <main class="container">
+        <nav class="tabs" aria-label="Main">
+            {% url 'home' as home_url %}{% url 'database' as database_url %}
+            <a href="{{ home_url }}" {% if request.path == home_url %}class="active" aria-current="page"{% endif %}>Chat</a>
+            {% if user.is_staff %}
+            <a href="{{ database_url }}" {% if request.path == database_url %}class="active" aria-current="page"{% endif %}>Database</a>
+            {% endif %}
+            <span class="account">
+                {% if user.is_authenticated %}
+                Signed in as {{ user.get_username }}
+                <form method="post" action="{% url 'logout' %}">
+                    {% csrf_token %}
+                    <button type="submit">Sign out</button>
+                </form>
+                {% else %}
+                <a href="{% url 'login' %}">Admin sign in</a>
+                {% endif %}
+            </span>
+        </nav>
+{% block content %}{% endblock %}
+    </main>
+</body>
+</html>
