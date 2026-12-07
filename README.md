@@ -90,6 +90,18 @@ identifies itself as a non-commercial student project.
 - Command line: `python -m chat.answer --show-evidence`
 - From code: `generate_answer(question, event)` returns an `Answer` with `.text`, `.sources` and `.to_dict()`
 
+## Intent-aware answers and accuracy checks (Stories 8–9)
+
+`chat/prompts.py` selects an evidence-grounded prompt for factual lookups, explanations, or creative-format
+requests. It recognizes explicit intent cues in English, Spanish, and Tamil; questions without a clear cue
+use the factual prompt. Creative wording does not permit adding unsupported factual details.
+
+Run `pytest tests/test_prompts.py tests/test_answer_accuracy.py` for offline checks of intent selection and
+known-answer facts/citation alignment. These tests use fixed retrieved passages and model replies, so they
+validate routing and answer/source handling without requiring external services. To run the known questions
+against the configured Chroma database and Ollama model, use `python -m chat.evaluation`; it reports the
+required facts found in each answer and fails when expected facts or source citations are missing.
+
 ## Using the knowledge base from the chat backend (Story 2)
 
 ```python
