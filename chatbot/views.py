@@ -1,6 +1,9 @@
+import time
+
 from django.shortcuts import render
 
 from chat.answer import generate_answer
+from chat.performance import record_request
 
 
 def home(request):
@@ -18,16 +21,30 @@ def home(request):
             event = "cyclone_ditwah"
 
         if question:
+            started = time.perf_counter()
             try:
                 result = generate_answer(question, event=event)
                 answer, sources, cited = result.text, result.sources, result.cited
-            except Exception:
+                record_request(
+                    event=event,
+                    question=question,
+                    latency_ms=int((time.perf_counter() - started) * 1000),
+                    success=True,
+                )
+            except Exception as exc:
+                record_request(
+                    event=event,
+                    question=question,
+                    latency_ms=int((time.perf_counter() - started) * 1000),
+                    success=False,
+                    error=str(exc),
+                )
                 answer = "Unable to generate an answer. Please try again."
 
     return render(request, "chatbot/home.html", {
         "answer": answer,
-        "sources": sources,      # documents the answer was generated from (User Story 4)
-        "cited": cited,          # False: retrieved for the question but not cited in the answer
+        "sources": sources,
+        "cited": cited,
         "question": question,
         "event": event,
     })
