@@ -1,0 +1,67 @@
+{% extends "admin/base_site.html" %}
+
+{% block breadcrumbs %}
+<div class="breadcrumbs">
+    <a href="{% url 'admin:index' %}">Home</a> &rsaquo; Knowledge base
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="module">
+    <table style="width:100%;">
+        <caption>Stored data</caption>
+        <thead>
+            <tr><th>Source ID</th><th>Chunks</th></tr>
+        </thead>
+        <tbody>
+            {% for source_id, count in stats.by_source.items %}
+            <tr><td>{{ source_id }}</td><td>{{ count }}</td></tr>
+            {% empty %}
+            <tr><td colspan="2">The knowledge base is empty.</td></tr>
+            {% endfor %}
+        </tbody>
+        <tfoot>
+            <tr><th>Total</th><th>{{ stats.total_chunks }}</th></tr>
+        </tfoot>
+    </table>
+</div>
+
+{% if can_change %}
+<div class="module" style="padding:12px;">
+    <form method="post" style="display:inline;" onsubmit="return confirm('Remove all knowledge base chunks?');">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="clear">
+        <input type="submit" value="Clear knowledge base" class="deletelink" style="background:#ba2121;">
+    </form>
+    <form method="post" style="display:inline;" onsubmit="return confirm('Reload all sources? This can take a while.');">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="reload">
+        <input type="submit" value="Reload sources">
+    </form>
+    <form method="post" style="display:inline;" onsubmit="return confirm('Clear and rebuild everything? This can take a while.');">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="rebuild">
+        <input type="submit" value="Rebuild from scratch">
+    </form>
+</div>
+{% endif %}
+
+{% if reports %}
+<div class="module">
+    <table style="width:100%;">
+        <caption>Last run</caption>
+        <thead>
+            <tr><th>Source</th><th>Status</th><th>Fetched</th><th>Kept</th><th>Chunks</th><th>Message</th></tr>
+        </thead>
+        <tbody>
+            {% for r in reports %}
+            <tr>
+                <td>{{ r.source_id }}</td><td>{{ r.status }}</td><td>{{ r.fetched }}</td>
+                <td>{{ r.kept }}</td><td>{{ r.chunks }}</td><td>{{ r.message }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endif %}
+{% endblock %}

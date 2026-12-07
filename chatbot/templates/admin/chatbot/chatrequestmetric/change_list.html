@@ -1,0 +1,28 @@
+{% extends "admin/change_list.html" %}
+
+{% block content %}
+<div class="module" style="margin-bottom:20px;">
+    <table style="width:100%;">
+        <caption>System performance</caption>
+        <thead>
+            <tr>
+                <th>Total requests</th>
+                <th>Success rate</th>
+                <th>Failures</th>
+                <th>Avg latency</th>
+                <th>Max latency</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td>{{ summary.total }}</td>
+                <td>{{ summary.success_rate|floatformat:1 }}%</td>
+                <td>{{ summary.failures }}</td>
+                <td>{{ summary.avg_latency_ms|floatformat:0 }} ms</td>
+                <td>{{ summary.max_latency_ms }} ms</td>
+            </tr>
+        </tbody>
+    </table>
+</div>
+{{ block.super }}
+{% endblock %}
