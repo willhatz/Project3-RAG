@@ -3,8 +3,9 @@ from django.template.response import TemplateResponse
 
 from chat import knowledge_base
 from chat.performance import summary
+from chat.usage import usage_summary
 
-from .models import ChatRequestMetric, KnowledgeBase
+from .models import ChatRequestMetric, KnowledgeBase, UsageLogEntry
 
 
 @admin.register(ChatRequestMetric)
@@ -21,6 +22,27 @@ class ChatRequestMetricAdmin(admin.ModelAdmin):
     def changelist_view(self, request, extra_context=None):
         extra_context = extra_context or {}
         extra_context["summary"] = summary()
+        return super().changelist_view(request, extra_context=extra_context)
+
+
+@admin.register(UsageLogEntry)
+class UsageLogEntryAdmin(admin.ModelAdmin):
+    change_list_template = "admin/chatbot/usagelogentry/change_list.html"
+    list_display = ("created_at", "event", "question", "success", "source_count")
+    list_filter = ("event", "success", "created_at")
+    search_fields = ("question",)
+    date_hierarchy = "created_at"
+    readonly_fields = ("created_at", "event", "question", "success", "source_count")
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def changelist_view(self, request, extra_context=None):
+        extra_context = extra_context or {}
+        extra_context["usage"] = usage_summary()
         return super().changelist_view(request, extra_context=extra_context)
 
 

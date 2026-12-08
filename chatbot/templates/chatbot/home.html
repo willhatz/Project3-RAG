@@ -76,6 +76,29 @@
             overflow-wrap: anywhere;
         }
         .answer a { color: #1d4ed8; }
+
+        /* US 13: Copy the chatbot's answer */
+        .answer-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+        .answer-header h3 { margin: 0; }
+        .copy-actions { display: flex; align-items: center; gap: 8px; }
+        .copy-actions button {
+            margin: 0;
+            padding: 7px 14px;
+            font-size: 14px;
+            background: white;
+            color: #1d4ed8;
+            border: 1px solid #2563eb;
+        }
+        .copy-actions button:hover { background: #e0e7ff; }
+        .copy-status { color: #15803d; font-size: 14px; }
+        .copy-status.error { color: #b91c1c; }
+        .answer-body { margin-top: 12px; }
         .sources {
             margin-top: 16px;
             padding: 20px;
@@ -153,9 +176,21 @@
 
         {% if answer %}
         <div class="answer">
-            <h3>Chatbot Answer</h3>
-            {{ answer|urlize|linebreaksbr }}
+            <div class="answer-header">
+                <h3>Chatbot Answer</h3>
+                <!-- US 13: Copy button for the chatbot's response -->
+                <div class="copy-actions">
+                    <span class="copy-status" role="status" aria-live="polite"></span>
+                    <button type="button" id="copy-answer-btn"
+                        aria-label="Copy the chatbot's answer to the clipboard">
+                        Copy answer
+                    </button>
+                </div>
+            </div>
+            <div class="answer-body">{{ answer|urlize|linebreaksbr }}</div>
         </div>
+        {# Plain-text copy of the answer (no HTML tags) for the copy button. #}
+        <textarea id="copy-answer-text" hidden readonly>{{ answer }}</textarea>
 
         {% if sources %}
         <section class="sources" aria-label="Sources">
@@ -223,6 +258,53 @@
             </ol>
         </section>
         {% endif %}
+
+        <script>
+        // US 13: copy the chatbot's answer to the clipboard.
+        (function () {
+            var button = document.getElementById("copy-answer-btn");
+            var source = document.getElementById("copy-answer-text");
+            var status = button.parentElement.querySelector(".copy-status");
+            var timer;
+
+            // Used when the Clipboard API is unavailable (e.g. plain http on a LAN address).
+            function fallbackCopy(text) {
+                var area = document.createElement("textarea");
+                area.value = text;
+                area.setAttribute("readonly", "");
+                area.style.position = "fixed";
+                area.style.opacity = "0";
+                document.body.appendChild(area);
+                area.select();
+                var ok = false;
+                try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+                document.body.removeChild(area);
+                return ok ? Promise.resolve() : Promise.reject(new Error("copy failed"));
+            }
+
+            function copyText(text) {
+                if (navigator.clipboard && window.isSecureContext) {
+                    return navigator.clipboard.writeText(text).catch(function () {
+                        return fallbackCopy(text);
+                    });
+                }
+                return fallbackCopy(text);
+            }
+
+            button.addEventListener("click", function () {
+                copyText(source.value.trim()).then(function () {
+                    status.classList.remove("error");
+                    status.textContent = "Copied!";
+                }, function () {
+                    status.classList.add("error");
+                    status.textContent = "Could not copy. Please select the text and copy it manually.";
+                }).then(function () {
+                    clearTimeout(timer);
+                    timer = setTimeout(function () { status.textContent = ""; }, 3000);
+                });
+            });
+        })();
+        </script>
         {% endif %}
     </main>
 </body>

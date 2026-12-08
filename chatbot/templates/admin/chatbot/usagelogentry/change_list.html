@@ -1,0 +1,32 @@
+{% extends "admin/change_list.html" %}
+
+{% block content %}
+<div class="module" style="margin-bottom:20px;">
+    <table style="width:100%;">
+        <caption>Usage overview</caption>
+        <thead>
+            <tr>
+                <th>Total questions</th>
+                <th>Last 24 hours</th>
+                <th>Last 7 days</th>
+                <th>By event</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td>{{ usage.total }}</td>
+                <td>{{ usage.last_24h }}</td>
+                <td>{{ usage.last_7d }}</td>
+                <td>
+                    {% for event, count in usage.by_event.items %}
+                        {{ event }}: {{ count }}{% if not forloop.last %}<br>{% endif %}
+                    {% empty %}
+                        &mdash;
+                    {% endfor %}
+                </td>
+            </tr>
+        </tbody>
+    </table>
+</div>
+{{ block.super }}
+{% endblock %}
