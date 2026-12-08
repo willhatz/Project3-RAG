@@ -4,6 +4,7 @@ from django.shortcuts import render
 
 from chat.answer import generate_answer
 from chat.performance import record_request
+from chat.usage import log_usage
 
 
 def home(request):
@@ -31,6 +32,7 @@ def home(request):
                     latency_ms=int((time.perf_counter() - started) * 1000),
                     success=True,
                 )
+                log_usage(event=event, question=question, success=True, source_count=len(sources))
             except Exception as exc:
                 record_request(
                     event=event,
@@ -39,6 +41,7 @@ def home(request):
                     success=False,
                     error=str(exc),
                 )
+                log_usage(event=event, question=question, success=False)
                 answer = "Unable to generate an answer. Please try again."
 
     return render(request, "chatbot/home.html", {

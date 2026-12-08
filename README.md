@@ -120,6 +120,15 @@ results = store.collection.query(
 # results["documents"][0] -> chunk texts, results["metadatas"][0] -> title/url/published/... for citations
 ```
 
+## Usage log for admins (Story 12)
+
+Every question asked in the chat is recorded in a `UsageLogEntry` (`chat/usage.py`): time, event, question text
+(up to 1,000 characters), whether an answer was generated, and how many sources came back. Staff can view it at
+**Admin → Chatbot → Usage log** (`/admin/chatbot/usagelogentry/`). The page shows how many questions there were in
+total, in the last 24 hours and in the last 7 days, and per event. You can search entries by question text and
+filter them by event, outcome and date. The log is read-only, and if a log entry cannot be written the chat keeps
+working.
+
 ## Project layout
 
 ```
